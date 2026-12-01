@@ -4,11 +4,11 @@
 #define MAX(x,y) ((x) > (y) ? (x) : (y))
 #define MIN(x,y) ((x) < (y) ? (x) : (y))
 
-#define WINDOW_HEIGHT 600
-#define WINDOW_WIDTH 800
-#define MENU_WIDTH 200
-#define BORDER_HEIGHT 20
+#define WINDOW_WIDTH 4 * 200
+#define WINDOW_HEIGHT 3 * 200
 #define BORDER_WIDTH 15
+#define BORDER_HEIGHT 20
+#define MENU_WIDTH 200
 
 #define WALL -2
 #define DEFAULT_FLOOR 0
@@ -131,6 +131,10 @@ int main(int argc, char **argv)
         } else
             drawMaze(&maze, &startPos, &sqSize, NORMAL_MAZE);
 
+        if (wentWrong)
+            DrawText(" !! SOLUTION NOT FOUND !!\nCHOOSE OTHER POSITIONS", 
+                    startPos.x, startPos.y + (WINDOW_HEIGHT/2) - BORDER_HEIGHT*2, BORDER_HEIGHT * 2, RED);
+
         if(GuiButton((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*2, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, "Start position") && !startButtonSelected){
             endButtonSelected = false;
             startButtonSelected = !startButtonSelected;
@@ -214,7 +218,7 @@ void printPosCursor (Vector2 *mousePos, Position *pos)
     char position[12];
     snprintf(position, 12, "X: %d\n"
             "Y: %d\n", pos->x, pos->y);
-    DrawText(position, mousePos->x + 5, mousePos->y + 5, BORDER_HEIGHT, RED);
+    DrawText(position, mousePos->x + 5, mousePos->y + 5, BORDER_HEIGHT, ORANGE);
 }
 
 bool insideMaze (Vector2 *mousePos, Position *startPos, Position *sqSize, Maze *maze)
@@ -309,23 +313,23 @@ void drawMaze (Maze *m, Position *startPos, Position *sqSize, int mazeType)
         for (int j = 0; j < (m->columns); j++){
             if (m->maze[i][j] == WALL)
                 DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
-                        sqSize->x - 1, sqSize->y - 1, DARKBROWN);
+                        sqSize->x + 1, sqSize->y + 1, DARKBROWN);
 
             else if (m->maze[i][j] == DEFAULT_FLOOR)
                 DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
-                        sqSize->x - 1, sqSize->y - 1, GRAY);
+                        sqSize->x + 1, sqSize->y + 1, GRAY);
 
             else if (m->maze[i][j] == SOLVED_FLOOR && mazeType != CLEAN_MAZE)
                 DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
-                        sqSize->x - 1, sqSize->y - 1, VIOLET);
+                        sqSize->x + 1, sqSize->y + 1, VIOLET);
 
             else if (m->maze[i][j] > DEFAULT_FLOOR && mazeType != CLEAN_MAZE && mazeType != BEST_MAZE)
                 DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
-                        sqSize->x - 1, sqSize->y - 1, (Color){0, 255, 0, MIN(10 + m->maze[i][j] * 2, 255)});
+                        sqSize->x + 1, sqSize->y + 1, (Color){0, 255, 0, MIN(10 + m->maze[i][j] * 2, 255)});
 
             else if (m->maze[i][j] > WALL && (mazeType == CLEAN_MAZE || mazeType == BEST_MAZE))
                 DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
-                        sqSize->x - 1, sqSize->y - 1, GRAY);
+                        sqSize->x + 1, sqSize->y + 1, GRAY);
         }
     }
 }
