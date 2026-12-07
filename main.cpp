@@ -411,7 +411,6 @@ void drawMaze (Maze *m, Position *startPos, Position *sqSize, int mazeType)
         for (int j = 0; j < (m->columns); j++){
             if (m->maze[i][j] == WALL)
                 DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
-<<<<<<< HEAD
                         sqSize->x + 1, sqSize->y + 1, DARKBROWN);
 
             else if (m->maze[i][j] == DEFAULT_FLOOR)
@@ -429,25 +428,6 @@ void drawMaze (Maze *m, Position *startPos, Position *sqSize, int mazeType)
             else if (m->maze[i][j] > WALL && (mazeType == CLEAN_MAZE || mazeType == BEST_MAZE))
                 DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
                         sqSize->x + 1, sqSize->y + 1, GRAY);
-=======
-                        sqSize->x - 0, sqSize->y - 0, DARKBROWN);
-
-            else if (m->maze[i][j] == DEFAULT_FLOOR)
-                DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
-                        sqSize->x - 0, sqSize->y - 0, GRAY);
-
-            else if (m->maze[i][j] == SOLVED_FLOOR && mazeType != CLEAN_MAZE)
-                DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
-                        sqSize->x - 0, sqSize->y - 0, VIOLET);
-
-            else if (m->maze[i][j] > DEFAULT_FLOOR && mazeType != CLEAN_MAZE && mazeType != BEST_MAZE)
-                DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
-                        sqSize->x - 0, sqSize->y - 0, (Color){0, 255, 0, MIN(10 + m->maze[i][j] * 2, 255)});
-
-            else if (m->maze[i][j] > WALL && (mazeType == CLEAN_MAZE || mazeType == BEST_MAZE))
-                DrawRectangle(startPos->x + sqSize->x*j, startPos->y + sqSize->y*i,
-                        sqSize->x - 0, sqSize->y - 0, GRAY);
->>>>>>> windows
         }
     }
 }
