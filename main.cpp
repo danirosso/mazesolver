@@ -1,3 +1,9 @@
+/******************************
+ * ALUNO: Daniel Rosso Strutz *
+ * DATA: 07/12/26             *
+ * PROGRAMACAO E ALGORITIMOS  *
+ * PROFESSOR: Marcos Carrard  *
+ *****************************/
 #define RAYGUI_IMPLEMENTATION
 #include "raygui.h"
 
@@ -68,7 +74,7 @@ void mazeToFile(Maze *m, char *name);
 int main(int argc, char **argv)
 {
     bool startMenu = true;
-    char mazeName[16] = {'\0'};
+    char mazeName[16] = {"\0"};
     bool nameEdit = false;
     bool fileError = false;
     bool newMazeButton = false;
@@ -108,7 +114,7 @@ int main(int argc, char **argv)
         Vector2 mousePos = GetMousePosition();
         BeginDrawing();
         ClearBackground(BLACK);
-        if (fileError) DrawText("Invalid filename", MENU_WIDTH + BORDER_WIDTH, BORDER_HEIGHT*4,  BORDER_WIDTH*2, RED);
+        if (fileError) DrawText("Invalid filename", BORDER_WIDTH, BORDER_HEIGHT *12, BORDER_WIDTH*1.5, RED);
 
         if(!drawMode){
             if(GuiTextBox((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*2, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, mazeName, 16, nameEdit)) nameEdit = !nameEdit;
@@ -133,6 +139,7 @@ int main(int argc, char **argv)
                     maze = createMaze(&newMazeSize);
                     calcSizes(&maze, &startPos, &sqSize);
                     drawMode = true;
+                    fileError = false;
                 }
             }
         }
@@ -141,11 +148,14 @@ int main(int argc, char **argv)
             drawMaze(&maze, &startPos, &sqSize, NORMAL_MAZE);
             if(GuiTextBox((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*2, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, mazeName, 16, nameEdit)) nameEdit = !nameEdit;
             if(GuiButton((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*4, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, "Save & Load")){
+                if(!strncmp(mazeName, "\0", 16)) fileError = true;
+                else{
                 mazeToFile(&maze, mazeName); 
                 mazeIn = fopen(mazeName, "r");
                 maze = convertFileToMaze(mazeIn);
                 calcSizes(&maze, &startPos, &sqSize);
                 startMenu = false;
+                }
             }
 
             if(GuiButton((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*6, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, "Reset")) drawMode = false;
@@ -166,7 +176,7 @@ int main(int argc, char **argv)
         EndDrawing();
     }
 
-    while (!WindowShouldClose()){
+    while (!WindowShouldClose() && !startMenu){
         Vector2 mousePos = GetMousePosition();
 
         if (!solved && startSetd && endSetd && goSetd){
