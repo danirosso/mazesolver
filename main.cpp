@@ -60,25 +60,26 @@ bool solveMaze(Maze *m, WalkedPath *path, Position start, Position end, int floo
 //it solves the maze <shrug>
 void resetMaze(Maze *m);
 //resets every tile that's not WALL to DEFAULT_FLOOR
+Maze createMaze(Position *size);
+//creates a new maze filled with WALLs to be edited by the user
+void mazeToFile(Maze *m, char *name);
+//printfs a maze to a specific file
 
 int main(int argc, char **argv)
 {
-    if (argc != 2){
-        fprintf(stderr, "To run this program you need to pass the"
-                " location of a maze file in the first argument\n");
-        return 1;
-    }
+    bool startMenu = true;
+    char mazeName[16] = {'\0'};
+    bool nameEdit = false;
+    bool fileError = false;
+    bool newMazeButton = false;
+    bool variableLinesMode = false;
+    bool variableColumnsMode = false;
+    Position newMazeSize = {0};
+    bool drawMode = false;
+    FILE *mazeIn = NULL;
+    Maze maze = {0};
 
-    FILE *mazeIn = fopen(*(argv + 1), "r");
-    if (mazeIn == NULL){
-        fprintf(stderr,"Error opening the file\n");
-        return 1;
-    }
-
-    Maze maze = convertFileToMaze(mazeIn);
-    
     Position sqSize, startPos;
-    calcSizes(&maze, &startPos, &sqSize);
 
     WalkedPath solvedPath = {0};
     bool solved = false;
@@ -101,9 +102,72 @@ int main(int argc, char **argv)
     InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "maze");
     SetTargetFPS(60);
     GuiSetStyle(DEFAULT, TEXT_SIZE, 20);
+    GuiSetStyle(VALUEBOX, TEXT_ALIGNMENT, TEXT_ALIGN_RIGHT);
 
+    while (startMenu && !WindowShouldClose()){
+        Vector2 mousePos = GetMousePosition();
+        BeginDrawing();
+        ClearBackground(BLACK);
+        if (fileError) DrawText("Invalid filename", MENU_WIDTH + BORDER_WIDTH, BORDER_HEIGHT*4,  BORDER_WIDTH*2, RED);
+
+        if(!drawMode){
+            if(GuiTextBox((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*2, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, mazeName, 16, nameEdit)) nameEdit = !nameEdit;
+            if(GuiButton((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*4, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, "Load Maze")){
+                newMazeButton = false;
+                mazeIn = fopen(mazeName, "r");
+                if (mazeIn == NULL) fileError = true;
+                else{
+                    maze = convertFileToMaze(mazeIn);
+                    calcSizes(&maze, &startPos, &sqSize);
+                    startMenu = false;
+                }
+            }
+            if(GuiButton((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*6, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, "New Maze")){ newMazeButton = !newMazeButton; }
+
+            if(newMazeButton){
+                if(GuiValueBox((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*8, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, "Lines", &newMazeSize.y, 2, 99, variableLinesMode))
+                    variableLinesMode = !variableLinesMode; 
+                if(GuiValueBox((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*10, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2},"Columns",&newMazeSize.x,2,99,variableColumnsMode))
+                    variableColumnsMode = !variableColumnsMode; 
+                if (GuiButton((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*12, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, "Draw")){
+                    maze = createMaze(&newMazeSize);
+                    calcSizes(&maze, &startPos, &sqSize);
+                    drawMode = true;
+                }
+            }
+        }
+
+        if(drawMode){
+            drawMaze(&maze, &startPos, &sqSize, NORMAL_MAZE);
+            if(GuiTextBox((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*2, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, mazeName, 16, nameEdit)) nameEdit = !nameEdit;
+            if(GuiButton((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*4, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, "Save & Load")){
+                mazeToFile(&maze, mazeName); 
+                mazeIn = fopen(mazeName, "r");
+                maze = convertFileToMaze(mazeIn);
+                calcSizes(&maze, &startPos, &sqSize);
+                startMenu = false;
+            }
+
+            if(GuiButton((Rectangle){BORDER_WIDTH, BORDER_HEIGHT*6, MENU_WIDTH - BORDER_WIDTH, BORDER_WIDTH*2}, "Reset")) drawMode = false;
+
+            if(insideMaze(&mousePos, &startPos, &sqSize, &maze)){
+                if (convertFromCursor(&start, &mousePos, &startPos, &sqSize, &maze)) {
+                    SetMouseCursor(3);
+                    printPosCursor(&mousePos, &start);
+                    if (IsMouseButtonDown(MOUSE_RIGHT_BUTTON)) maze.maze[start.y][start.x] = WALL;
+                }else {
+                    SetMouseCursor(3);
+                    printPosCursor(&mousePos, &start);
+                    if (IsMouseButtonDown(MOUSE_LEFT_BUTTON)) maze.maze[start.y][start.x] = DEFAULT_FLOOR;
+                }
+            }
+        }
+
+        EndDrawing();
+    }
 
     while (!WindowShouldClose()){
+        Vector2 mousePos = GetMousePosition();
 
         if (!solved && startSetd && endSetd && goSetd){
             if (!solveMaze(&maze, &solvedPath, start, end, WALKED_FLOOR, &startPos, &sqSize, &skip)){
@@ -119,9 +183,9 @@ int main(int argc, char **argv)
             skip = false;
         }
 
+
         BeginDrawing();
 
-        Vector2 mousePos = GetMousePosition();
         ClearBackground(BLACK);
 
         if(solved){
@@ -206,6 +270,41 @@ int main(int argc, char **argv)
     return 0;
 }
 
+void mazeToFile(Maze *m, char *name)
+{
+    FILE *f = fopen(name, "w");
+    fprintf(f, "%d\n%d\n", m->lines, m->columns);
+
+    for(int i = 0; i < m->lines; i++){
+        for(int j = 0; j < m->columns; j++){
+            if(m->maze[i][j] == WALL) fputc('X', f);
+            else fputc(' ', f);
+        }fputc('\n', f);
+    }
+
+    fclose(f);
+}
+
+Maze createMaze(Position *size)
+{
+    Maze out = {0};
+    out.lines= size->y;
+    out.columns = size->x;
+
+    out.maze = (int **)malloc(sizeof(int *)*out.lines);
+    for (int i = 0; i < out.lines; i++){
+        *(out.maze + i) = (int *)malloc(sizeof(int)*out.columns);
+    }
+
+    for (int i = 0; i < out.lines; i++){
+        for(int j = 0; j < out.columns; j++){
+            out.maze[i][j] = WALL;
+        }
+    }
+
+    return out;
+}
+
 void resetMaze(Maze *m)
 {
     for (int i = 0; i < m->lines; i++)
@@ -223,9 +322,9 @@ void printPosCursor (Vector2 *mousePos, Position *pos)
 
 bool insideMaze (Vector2 *mousePos, Position *startPos, Position *sqSize, Maze *maze)
 {
-    if(mousePos->x >= startPos->x && mousePos->y >= startPos->y &&
-            mousePos->y <= (sqSize->y * maze->lines) + BORDER_HEIGHT &&
-            mousePos->x <= (sqSize->x * maze->columns) + MENU_WIDTH + BORDER_WIDTH){
+    if(mousePos->x > startPos->x && mousePos->y > startPos->y &&
+            mousePos->y < (sqSize->y * maze->lines) + BORDER_HEIGHT &&
+            mousePos->x < (sqSize->x * maze->columns) + MENU_WIDTH + BORDER_WIDTH){
         return true;
     }
 
@@ -234,7 +333,6 @@ bool insideMaze (Vector2 *mousePos, Position *startPos, Position *sqSize, Maze *
 
 bool convertFromCursor(Position *pos, Vector2 *mousePos, Position *startPos, Position *sqSize, Maze *m)
 {
-
     pos->x = (mousePos->x - MENU_WIDTH - BORDER_WIDTH) / sqSize->x;
     pos->y = (mousePos->y - BORDER_HEIGHT) / sqSize->y;
 
@@ -337,7 +435,7 @@ void drawMaze (Maze *m, Position *startPos, Position *sqSize, int mazeType)
 Maze convertFileToMaze(FILE *f)
 {
     Maze out = {0};
-    fscanf(f, "%d\n%d\n", &out.lines, &out.columns);
+    fscanf(f, "%d%d", &out.lines, &out.columns);
 
     /*This is wasteful but it's easier to understand*/
     out.maze = (int **)malloc(sizeof(int *)*out.lines);
@@ -345,9 +443,10 @@ Maze convertFileToMaze(FILE *f)
         *(out.maze + i) = (int *)malloc(sizeof(int)*out.columns);
     }
 
+    char ch;
     for (int i = 0; i < out.lines; i++){
         for(int j = 0; j < out.columns; j++){
-            char ch = getc(f);
+            ch = getc(f);
             if (ch == '\n') ch = getc(f);
             if (ch == 'X') out.maze[i][j] = WALL;
             if (ch == ' '){
@@ -357,6 +456,7 @@ Maze convertFileToMaze(FILE *f)
         }
     }
 
+    fclose(f);
     return out;
 }
 
